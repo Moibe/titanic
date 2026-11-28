@@ -13,10 +13,10 @@ export default defineConfig({
 			adapter: adapter()
 		})
 	],
-	// `strictPort`: el proyecto vive en 5100 siempre; sin eso Vite se corre al
+	// `strictPort`: el proyecto vive en 1912 siempre (el año del viaje); sin eso Vite se corre al
 	// siguiente puerto libre y acabas mirando otra app en esa pestaña.
-	server: { port: 5100, strictPort: true },
-	preview: { port: 5100, strictPort: true },
+	server: { port: 1912, strictPort: true },
+	preview: { port: 1912, strictPort: true },
 	optimizeDeps: {
 		include: ['d3-geo', 'd3-selection', 'd3-zoom', 'topojson-client']
 	}

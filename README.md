@@ -6,7 +6,7 @@ SvelteKit 5 + TypeScript. El mapa es Canvas 2D con d3-geo sobre TopoJSON local (
 
 ```sh
 npm install   # con engine-strict global hay que pasar --engine-strict=false
-npm run dev   # http://localhost:5100
+npm run dev   # http://localhost:1912
 ```
 
 `?t=1912-04-14T23:40` abre el viaje en ese momento (hora del barco).

@@ -1,4 +1,4 @@
-import { FIN, SALIDA, type Minuto } from '#lib/domain/viaje.ts';
+import { EVENTOS, FIN, SALIDA, type Minuto } from '#lib/domain/viaje.ts';
 
 /**
  * El reloj del viaje: un minuto de 1912, de la salida de Southampton a la
@@ -6,9 +6,34 @@ import { FIN, SALIDA, type Minuto } from '#lib/domain/viaje.ts';
  * cuesta nada.
  *
  * Velocidades en horas de viaje por segundo real: a 1× el viaje entero dura
- * ~2 minutos.
+ * ~2 minutos... en mar abierto. Donde los hechos se amontonan (la noche del
+ * 14 al 15) el reloj se frena solo, para que cada uno se alcance a leer.
  */
 export const VELOCIDADES = [0, 0.25, 1, 4, 12] as const;
+
+/**
+ * Cuánto se frena el reloj en un momento dado, de 1 (nada) a `MINIMO`.
+ * Depende del hueco entre el hecho anterior y el siguiente: con tres horas o
+ * más entre ellos corre a su velocidad; con hechos cada diez minutos va a un
+ * octavo. Suaviza con el cuadrado para que la entrada a la zona densa no sea
+ * un frenazo.
+ */
+const HUECO_PLENO = 180;
+const MINIMO = 0.12;
+export function freno(t: Minuto): number {
+	let prev = SALIDA;
+	let next = FIN;
+	for (const e of EVENTOS) {
+		if (e.t <= t) prev = e.t;
+		else {
+			next = e.t;
+			break;
+		}
+	}
+	const hueco = Math.max(1, next - prev);
+	const u = Math.min(1, hueco / HUECO_PLENO);
+	return MINIMO + (1 - MINIMO) * u * u;
+}
 
 class Reloj {
 	t = $state<Minuto>(SALIDA);
@@ -25,6 +50,11 @@ class Reloj {
 
 	get progreso() {
 		return (this.t - SALIDA) / (FIN - SALIDA);
+	}
+
+	/** El freno en curso, para que la UI diga que va despacio a propósito. */
+	get freno() {
+		return freno(this.t);
 	}
 
 	irA(t: Minuto) {
@@ -56,7 +86,7 @@ class Reloj {
 			this.#ultimo = ahora;
 			const v = VELOCIDADES[this.velocidad];
 			if (v > 0 && this.t < FIN) {
-				this.t = Math.min(FIN, this.t + v * 60 * dt);
+				this.t = Math.min(FIN, this.t + v * 60 * dt * freno(this.t));
 			}
 			this.#frame = requestAnimationFrame(paso);
 		};

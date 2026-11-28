@@ -32,7 +32,12 @@
 	<div class="cabecera">
 		<div class="tiempo">
 			<span class="label fecha">{fechaLarga(reloj.t)}</span>
-			<span class="mono big">{horaCorta(reloj.t)}</span>
+			<span class="mono big">
+				{horaCorta(reloj.t)}
+				{#if reloj.velocidad > 0 && reloj.freno < 0.6}
+					<span class="despacio" title="Hechos muy seguidos: el reloj se frena solo para que se alcancen a leer">despacio</span>
+				{/if}
+			</span>
 		</div>
 		<div class="velocidades">
 			{#each VELOCIDADES as v, i (v)}
@@ -94,6 +99,24 @@
 
 	.fecha {
 		font-size: 0.58rem;
+	}
+
+	/* La marca de que el reloj va frenado a propósito, junto a la hora. */
+	.despacio {
+		margin-left: 0.3rem;
+		font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+		font-size: 0.5rem;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--warn);
+		vertical-align: middle;
+		animation: latir 1.6s ease-in-out infinite;
+	}
+
+	@keyframes latir {
+		50% {
+			opacity: 0.45;
+		}
 	}
 
 	.velocidades {
