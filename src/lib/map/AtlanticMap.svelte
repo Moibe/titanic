@@ -6,11 +6,14 @@
 	import { zoom as d3zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom';
 	import type { Polygon } from 'geojson';
 	import { untrack } from 'svelte';
-	import { BARCO, BARCOS, ESCENARIO, enMapa, type Barco } from '#lib/domain/barcos.ts';
+	import { BARCO, BARCOS, ESCENARIO, ESCENARIO_AVISOS, ESCENARIO_CAPE_RACE, enMapa, type Barco } from '#lib/domain/barcos.ts';
 	import { NMI_KM, nudosEn, posicionEn, rumboEn, trazoEn, type Punto } from '#lib/domain/derrota.ts';
 	import type { LonLat } from '#lib/domain/geo.ts';
 	import {
+		AVISOS,
+		CAPE_RACE,
 		CHOQUE,
+		CON_CAPE_RACE,
 		DERROTA,
 		DERROTA_COMPLETA,
 		EVENTOS,
@@ -84,7 +87,7 @@
 
 	type Aviso = Evento & { hielo: Hielo };
 	/** Los hechos que traen un aviso de hielo. */
-	const AVISOS = EVENTOS.filter((e): e is Aviso => !!e.hielo);
+	const AVISOS_DE_HIELO = EVENTOS.filter((e): e is Aviso => !!e.hielo);
 
 	type Hover =
 		| { tipo: 'titanic' }
@@ -333,28 +336,40 @@
 	// ---- la cámara sola ------------------------------------------------------------
 
 	/**
-	 * La cámara sola: el viaje se ve entero, y al llegar la noche del
-	 * hundimiento (`NOCHE`) baja sola al escenario y se queda ahí hasta el
-	 * final. Si vuelves antes de esa hora, regresa al Atlántico entero. Solo se
-	 * mueve al cambiar de acto: entre medias la cámara es tuya, y con el botón
-	 * se apaga del todo.
+	 * La cámara sola: el viaje se ve entero y, desde que el relato pasa a ser
+	 * entre barcos, baja por etapas. Con el primer aviso de hielo, al tramo que
+	 * le queda al Titanic hasta el hielo; con el aviso del Californian, al
+	 * escenario del hundimiento; mientras Phillips trabaja con Cape Race se
+	 * abre hasta el cabo, y con el choque vuelve a cerrarse. Si mueves el reloj,
+	 * va a la etapa que toque. Solo se mueve al cambiar de etapa: entre medias
+	 * la cámara es tuya, y con el botón se apaga del todo.
 	 */
-	type Acto = 'viaje' | 'noche';
+	type Acto = 'viaje' | 'avisos' | 'noche' | 'cape-race';
 	let camaraSola = $state(true);
-	/** El acto que está mostrando; null para que decida en el siguiente frame. */
+	/** La etapa que está mostrando; null para que decida en el siguiente frame. */
 	let acto: Acto | null = 'viaje';
 	/** La bajada dura lo que la pausa de lectura del hecho que la dispara: aterriza cuando el reloj sigue. */
 	const BAJADA_MS = 2400;
 
+	function actoEn(t: number): Acto {
+		if (t < AVISOS) return 'viaje';
+		if (t < NOCHE) return 'avisos';
+		if (t >= CON_CAPE_RACE && t < CHOQUE) return 'cape-race';
+		return 'noche';
+	}
+
 	function camaraDelRelato() {
 		if (!camaraSola || !projection || !width) return;
-		const toca: Acto = reloj.t >= NOCHE ? 'noche' : 'viaje';
+		const toca = actoEn(reloj.t);
 		if (toca === acto) return;
-		const destino: [number, number, number] | null = toca === 'noche' ? encuadre(ESCENARIO) : [width / 2, height / 2, 1];
+		const destino: [number, number, number] | null =
+			toca === 'viaje'
+				? [width / 2, height / 2, 1]
+				: encuadre(toca === 'avisos' ? ESCENARIO_AVISOS : toca === 'noche' ? ESCENARIO : ESCENARIO_CAPE_RACE);
 		if (!destino) return;
 		acto = toca;
 		siguiendo = false;
-		volar(destino, toca === 'noche' ? BAJADA_MS : 1600);
+		volar(destino, toca === 'viaje' ? 1600 : BAJADA_MS);
 	}
 
 	function alternarCamaraSola() {
@@ -458,7 +473,9 @@
 		pintarTrazos(ctx, t);
 		pintarPuertos(ctx, etiquetas, obstaculos);
 		pintarPecio(ctx, t, now, etiquetas, obstaculos);
+		pintarCapeRace(ctx, t, actual, etiquetas, obstaculos);
 		if (actual?.radio && reloj.retencion > 0) pintarRadio(ctx, actual.radio, t, now);
+		if (actual?.radio2 && reloj.retencion > 0) pintarRadio(ctx, actual.radio2, t, now);
 		pintarBarcos(ctx, t, actual, now, etiquetas, obstaculos);
 		pintarTitanic(ctx, t, now, etiquetas, obstaculos);
 		colocar(ctx, etiquetas, obstaculos);
@@ -474,7 +491,7 @@
 	 * desde que llega; el del hecho actual, más vivo y con su nombre.
 	 */
 	function pintarHielo(ctx: CanvasRenderingContext2D, t: number, actual: Evento | null, now: number, etiquetas: Etiqueta[]) {
-		for (const e of AVISOS) {
+		for (const e of AVISOS_DE_HIELO) {
 			if (e.t > t) continue;
 			const vivo = actual === e;
 			const hot = clave(hover) === `hielo:${e.t}`;
@@ -667,6 +684,38 @@
 		}
 	}
 
+	/**
+	 * La estación de Cape Race: un mástil de radio en la punta de Terranova.
+	 * Sale desde que el relato es por radio; su nombre, de cerca o mientras el
+	 * Titanic trabaja con ella.
+	 */
+	function pintarCapeRace(ctx: CanvasRenderingContext2D, t: number, actual: Evento | null, etiquetas: Etiqueta[], obstaculos: Caja[]) {
+		if (t < AVISOS) return;
+		const q = pantalla(CAPE_RACE);
+		if (!q) return;
+		const [x, y] = q;
+		const viva = actual?.radio2?.a === 'cape-race';
+		ctx.save();
+		ctx.strokeStyle = conAlfa(LUZ, viva ? 0.95 : 0.6);
+		ctx.lineWidth = 1.3;
+		ctx.lineCap = 'round';
+		ctx.beginPath();
+		ctx.moveTo(x, y);
+		ctx.lineTo(x, y - 9);
+		ctx.moveTo(x - 3, y);
+		ctx.lineTo(x, y - 6);
+		ctx.lineTo(x + 3, y);
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.arc(x, y - 9, 3, -Math.PI * 0.85, -Math.PI * 0.15);
+		ctx.stroke();
+		ctx.restore();
+		obstaculos.push([x - 4, y - 12, x + 4, y + 1]);
+		if (viva || transform.k >= 2.5) {
+			etiquetas.push({ texto: 'Cape Race', x, y: y - 5, r: 6, color: '#cfeaff', lados: ['derecha', 'abajo', 'izquierda', 'arriba'], fija: viva });
+		}
+	}
+
 	/** El iceberg: aparece en el choque, y a partir del hundimiento marca el pecio. */
 	function pintarPecio(ctx: CanvasRenderingContext2D, t: number, now: number, etiquetas: Etiqueta[], obstaculos: Caja[]) {
 		if (t < CHOQUE) return;
@@ -700,6 +749,7 @@
 
 	/** Un extremo de un mensaje por radio, en pantalla: el Titanic o un barco que esté en el mapa. */
 	function extremo(id: string, t: number): [number, number] | null {
+		if (id === 'cape-race') return pantalla(CAPE_RACE);
 		if (id === 'titanic') return t < HUNDIMIENTO ? pantalla(posicion(t)) : null;
 		const b = BARCO[id];
 		return b && enMapa(b, t) ? pantalla(posicionEn(b.derrota, t)) : null;
@@ -1179,7 +1229,7 @@
 		class="ctl"
 		aria-pressed={camaraSola}
 		onclick={alternarCamaraSola}
-		title="En la noche del hundimiento la cámara baja sola al escenario; si vuelves antes, regresa al Atlántico entero"
+		title="Desde el primer aviso de hielo la cámara baja sola, por etapas, hasta el escenario del hundimiento; si vuelves antes, regresa al Atlántico entero"
 	>
 		Cámara automática
 	</button>

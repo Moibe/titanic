@@ -111,12 +111,18 @@ export const CHOQUE: Minuto = minuto('1912-04-14T23:40');
 export const HUNDIMIENTO: Minuto = minuto('1912-04-15T02:20');
 /** El relato acaba con el Carpathia ya rumbo a Nueva York y el Californian buscando. */
 export const FIN: Minuto = minuto('1912-04-15T10:00');
+/** El primer aviso de hielo por radio (Caronia): desde aquí el relato es entre barcos. */
+export const AVISOS: Minuto = minuto('1912-04-14T09:00');
 /**
- * Donde empieza la noche del hundimiento: el último aviso del Californian,
- * 40 minutos antes del choque. Desde aquí, todo lo que pasa ocurre en unas
- * pocas decenas de millas.
+ * Donde empieza la noche del hundimiento: el aviso del Californian, el primer
+ * barco del relato que está a la vista en el mapa. Desde aquí, todo lo que
+ * pasa ocurre en unas pocas decenas de millas.
  */
-export const NOCHE: Minuto = minuto('1912-04-14T23:00');
+export const NOCHE: Minuto = minuto('1912-04-14T19:30');
+/** Phillips trabaja con Cape Race: de las 23:00 al choque. */
+export const CON_CAPE_RACE: Minuto = minuto('1912-04-14T23:00');
+/** La estación de radio de Cape Race, en la punta sureste de Terranova. */
+export const CAPE_RACE: LonLat = [-53.0736, 46.6587];
 
 /** Dónde va el Titanic en `t`. Tras el choque ya no se mueve. */
 export const posicion = (t: Minuto): LonLat => posicionEn(DERROTA, t);
@@ -169,6 +175,8 @@ export type Evento = {
 	 * Sin `a`, es una llamada a todos: el CQD.
 	 */
 	radio?: { de: string; a?: string };
+	/** Otro enlace de radio en el mismo hecho (el Titanic con Cape Race). */
+	radio2?: { de: string; a?: string };
 	/** Lo que reporta, si es un aviso de hielo. */
 	hielo?: Hielo;
 };
@@ -302,7 +310,8 @@ export const EVENTOS: Evento[] = [
 		detalle:
 			'«Cállate, cállate, estoy trabajando con Cape Race», le contesta Phillips. Evans, el único radiotelegrafista del Californian, apaga la radio a las 23:30 y se acuesta.',
 		barcos: ['californian'],
-		radio: { de: 'californian', a: 'titanic' }
+		radio: { de: 'californian', a: 'titanic' },
+		radio2: { de: 'titanic', a: 'cape-race' }
 	},
 	{
 		t: CHOQUE,

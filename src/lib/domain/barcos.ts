@@ -1,7 +1,7 @@
 import { bearing, destination, type LonLat } from './geo.ts';
 import { NMI_KM, posicionEn, type Punto } from './derrota.ts';
 import { minuto, type Minuto } from './tiempo.ts';
-import { FIN, NANTUCKET, NOCHE, PECIO, SALIDA, posicion, puntosDelHielo, type Evento } from './viaje.ts';
+import { AVISOS, CAPE_RACE, FIN, NANTUCKET, NOCHE, PECIO, SALIDA, posicion, puntosDelHielo, type Evento } from './viaje.ts';
 
 /**
  * Los otros barcos del relato.
@@ -134,13 +134,14 @@ export const BARCO: Record<string, Barco> = Object.fromEntries(BARCOS.map((b) =>
 
 /**
  * El escenario de la noche del hundimiento: todo lo que pasa desde `NOCHE`
- * hasta el final del relato cabe aquí. El Titanic en sus últimos 40 minutos,
- * el pecio y la posición del CQD, el Californian parado al norte y su vuelta
- * de la mañana, el Carpathia desde donde oyó el CQD hasta donde sale hacia
- * Nueva York.
+ * hasta el final del relato cabe aquí. El Titanic desde el aviso del
+ * Californian, el pecio y la posición del CQD, el Californian parado al norte
+ * y su vuelta de la mañana, el Carpathia desde donde oyó el CQD hasta donde
+ * sale hacia Nueva York.
  */
 export const ESCENARIO: LonLat[] = [
 	posicion(NOCHE),
+	CALIFORNIAN_1830,
 	PECIO,
 	POSICION_CQD,
 	CALIFORNIAN_PARADO,
@@ -149,6 +150,12 @@ export const ESCENARIO: LonLat[] = [
 	CARPATHIA_AL_CQD,
 	CARPATHIA_SALIENDO
 ];
+
+/** El día de los avisos: el Titanic desde el primero hasta el del Californian, y el hielo que le van reportando. */
+export const ESCENARIO_AVISOS: LonLat[] = [posicion(AVISOS), posicion(NOCHE), [-51, 42], [-50.5, 41.4167]];
+
+/** Mientras Phillips trabaja con Cape Race: el escenario de la noche, abierto hasta el cabo. */
+export const ESCENARIO_CAPE_RACE: LonLat[] = [...ESCENARIO, CAPE_RACE];
 
 /** Si el barco está en el mapa en `t`: tiene derrota, ya entró al relato y no ha salido de él. */
 export function enMapa(b: Barco, t: Minuto): b is Barco & { derrota: Punto[] } {
@@ -164,5 +171,6 @@ export function puntosDelHecho(e: Evento, t: Minuto): LonLat[] {
 		if (b && enMapa(b, t)) out.push(posicionEn(b.derrota, t));
 	}
 	if (e.hielo) out.push(...puntosDelHielo(e.hielo));
+	if (e.radio?.a === 'cape-race' || e.radio2?.a === 'cape-race') out.push(CAPE_RACE);
 	return out;
 }

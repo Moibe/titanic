@@ -16,7 +16,7 @@ npm run dev   # http://localhost:1912
 - `src/lib/domain/derrota.ts`, `tiempo.ts`, `geo.ts`: derrotas fechadas genéricas, la hora del barco y geometría esférica.
 - `src/lib/state/reloj.svelte.ts`: el reloj del viaje (rAF, velocidades, freno donde hay hechos seguidos, pausa de lectura al caer cada hecho, espacio para pausar).
 - `src/lib/state/camara.svelte.ts`: pedidos de encuadre de los paneles al mapa.
-- `src/lib/map/AtlanticMap.svelte`: el mapa. Su cámara automática baja sola al escenario del hundimiento a las 23:00 del 14 (el último aviso del Californian) y vuelve al Atlántico entero si regresas antes; se apaga con su botón.
+- `src/lib/map/AtlanticMap.svelte`: el mapa. Su cámara automática baja sola por etapas desde el primer aviso de hielo del 14 (09:00), se cierra sobre el escenario del hundimiento con el aviso del Californian (19:30), se abre hasta Cape Race de las 23:00 al choque, y vuelve al Atlántico entero si regresas antes; se apaga con su botón.
 - `src/lib/ui/Reloj.svelte`, `Bitacora.svelte`: los paneles.
 
 Las horas, posiciones y citas vienen de las investigaciones de 1912 (Senado de EE. UU. y Comisión británica). De los barcos que mandaron avisos de hielo no quedó registrada su posición, así que el mapa dibuja el hielo que reportaron, no a ellos.
