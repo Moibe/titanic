@@ -111,6 +111,12 @@ export const CHOQUE: Minuto = minuto('1912-04-14T23:40');
 export const HUNDIMIENTO: Minuto = minuto('1912-04-15T02:20');
 /** El relato acaba con el Carpathia ya rumbo a Nueva York y el Californian buscando. */
 export const FIN: Minuto = minuto('1912-04-15T10:00');
+/**
+ * Donde empieza la noche del hundimiento: el último aviso del Californian,
+ * 40 minutos antes del choque. Desde aquí, todo lo que pasa ocurre en unas
+ * pocas decenas de millas.
+ */
+export const NOCHE: Minuto = minuto('1912-04-14T23:00');
 
 /** Dónde va el Titanic en `t`. Tras el choque ya no se mueve. */
 export const posicion = (t: Minuto): LonLat => posicionEn(DERROTA, t);

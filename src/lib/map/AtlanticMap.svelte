@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { geoGraticule10, geoMercator, geoPath } from 'd3-geo';
 	import type { GeoPath, GeoProjection } from 'd3-geo';
+	import { interpolateZoom, type ZoomInterpolator } from 'd3-interpolate';
 	import { select } from 'd3-selection';
 	import { zoom as d3zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom';
 	import type { Polygon } from 'geojson';
 	import { untrack } from 'svelte';
-	import { BARCO, BARCOS, enMapa, type Barco } from '#lib/domain/barcos.ts';
+	import { BARCO, BARCOS, ESCENARIO, enMapa, type Barco } from '#lib/domain/barcos.ts';
 	import { NMI_KM, nudosEn, posicionEn, rumboEn, trazoEn, type Punto } from '#lib/domain/derrota.ts';
 	import type { LonLat } from '#lib/domain/geo.ts';
 	import {
@@ -14,6 +15,7 @@
 		DERROTA_COMPLETA,
 		EVENTOS,
 		HUNDIMIENTO,
+		NOCHE,
 		PECIO,
 		PUERTOS,
 		RUTA_PREVISTA,
@@ -228,20 +230,34 @@
 
 	// ---- cámara ----------------------------------------------------------------
 
-	type Vuelo = { from: [number, number, number]; to: [number, number, number]; start: number };
+	/**
+	 * Un vuelo de cámara entre dos vistas, cada una [centro x, centro y, ancho
+	 * visible] en espacio de ruta sin zoom. `interpolateZoom` (van Wijk y Nuij)
+	 * hace el camino suave: en un salto largo se aleja un poco, cruza y vuelve a
+	 * acercarse, y en una bajada el destino no resbala por la pantalla.
+	 */
+	type Vuelo = { camino: ZoomInterpolator; start: number; ms: number };
 	let vuelo: Vuelo | null = null;
-	const VUELO_MS = 1000;
+	const VUELO_MS = 1100;
 	let siguiendo = $state(false);
+
+	/** Vuela de la vista de ahora a [centro x, centro y, zoom] en `ms`. */
+	function volar([x, y, k]: [number, number, number], ms = VUELO_MS) {
+		if (!width) return;
+		vuelo = {
+			camino: interpolateZoom(
+				[transform.invertX(width / 2), transform.invertY(height / 2), width / transform.k],
+				[x, y, width / k]
+			),
+			start: performance.now(),
+			ms
+		};
+		requestDraw();
+	}
 
 	function volarA(lonLat: LonLat, k: number) {
 		const p = projection?.(lonLat);
-		if (!p) return;
-		vuelo = {
-			from: [transform.invertX(width / 2), transform.invertY(height / 2), transform.k],
-			to: [p[0], p[1], k],
-			start: performance.now()
-		};
-		requestDraw();
+		if (p) volar([p[0], p[1], k]);
 	}
 
 	/**
@@ -253,11 +269,11 @@
 	/** El zoom al que se va a ver un sitio solo (un puerto, un barco, el Titanic sin nadie más). */
 	const ZOOM_SITIO = 6;
 
-	/** Vuela a encuadrar unos puntos en el área libre, entre los paneles y el borde derecho. */
-	function encuadrar(puntos: LonLat[]) {
-		if (!projection || !width || !puntos.length) return;
+	/** La vista [centro x, centro y, zoom] que encuadra unos puntos en el área libre, entre los paneles y el borde derecho. */
+	function encuadre(puntos: LonLat[]): [number, number, number] | null {
+		if (!projection || !width || !puntos.length) return null;
 		const xy = puntos.map((ll) => projection!(ll)).filter((q): q is [number, number] => !!q);
-		if (!xy.length) return;
+		if (!xy.length) return null;
 		const xs = xy.map((q) => q[0]);
 		const ys = xy.map((q) => q[1]);
 		const x0 = Math.min(...xs);
@@ -272,26 +288,24 @@
 					1,
 					Math.min(32, 0.6 * Math.min(libre / Math.max(x1 - x0, HUECO_MIN), (height - 120) / Math.max(y1 - y0, HUECO_MIN)))
 				);
+		return [(x0 + x1) / 2, (y0 + y1) / 2, k];
+	}
+
+	/** Vuela a encuadrar unos puntos: un hecho, un barco, un aviso de hielo. */
+	function encuadrar(puntos: LonLat[]) {
+		const destino = encuadre(puntos);
+		if (!destino) return;
 		siguiendo = false;
-		vuelo = {
-			from: [transform.invertX(width / 2), transform.invertY(height / 2), transform.k],
-			to: [(x0 + x1) / 2, (y0 + y1) / 2, k],
-			start: performance.now()
-		};
-		requestDraw();
+		volar(destino);
 	}
 
 	function pasoCamara(now: number) {
 		if (!vuelo || !canvas || !zoomBehaviour) return;
-		const u = Math.max(0, Math.min(1, (now - vuelo.start) / VUELO_MS));
+		const u = Math.max(0, Math.min(1, (now - vuelo.start) / vuelo.ms));
 		const e = u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
-		const [fx, fy, fk] = vuelo.from;
-		const [tx, ty, tk] = vuelo.to;
-		const k = Math.exp(Math.log(fk) + (Math.log(tk) - Math.log(fk)) * e);
-		const next = zoomIdentity
-			.translate(width / 2 - k * (fx + (tx - fx) * e), height / 2 - k * (fy + (ty - fy) * e))
-			.scale(k);
-		select(canvas).call(zoomBehaviour.transform, next);
+		const [x, y, w] = vuelo.camino(e);
+		const k = width / w;
+		select(canvas).call(zoomBehaviour.transform, zoomIdentity.translate(width / 2 - k * x, height / 2 - k * y).scale(k));
 		if (u >= 1) vuelo = null;
 	}
 
@@ -310,14 +324,44 @@
 
 	function reencuadrar() {
 		siguiendo = false;
-		if (!canvas || !zoomBehaviour || !width) return;
-		// El vuelo de vuelta al encuadre: el centro de pantalla a zoom 1, en espacio de ruta.
-		vuelo = {
-			from: [transform.invertX(width / 2), transform.invertY(height / 2), transform.k],
-			to: [width / 2, height / 2, 1],
-			start: performance.now()
-		};
-		requestDraw();
+		// De vuelta al encuadre: el centro de pantalla a zoom 1, en espacio de ruta.
+		volar([width / 2, height / 2, 1]);
+	}
+
+	// ---- la cámara sola ------------------------------------------------------------
+
+	/**
+	 * La cámara sola: el viaje se ve entero, y al llegar la noche del
+	 * hundimiento (`NOCHE`) baja sola al escenario y se queda ahí hasta el
+	 * final. Si vuelves antes de esa hora, regresa al Atlántico entero. Solo se
+	 * mueve al cambiar de acto: entre medias la cámara es tuya, y con el botón
+	 * se apaga del todo.
+	 */
+	type Acto = 'viaje' | 'noche';
+	let camaraSola = $state(true);
+	/** El acto que está mostrando; null para que decida en el siguiente frame. */
+	let acto: Acto | null = 'viaje';
+	/** La bajada dura lo que la pausa de lectura del hecho que la dispara: aterriza cuando el reloj sigue. */
+	const BAJADA_MS = 2400;
+
+	function camaraDelRelato() {
+		if (!camaraSola || !projection || !width) return;
+		const toca: Acto = reloj.t >= NOCHE ? 'noche' : 'viaje';
+		if (toca === acto) return;
+		const destino: [number, number, number] | null = toca === 'noche' ? encuadre(ESCENARIO) : [width / 2, height / 2, 1];
+		if (!destino) return;
+		acto = toca;
+		siguiendo = false;
+		volar(destino, toca === 'noche' ? BAJADA_MS : 1600);
+	}
+
+	function alternarCamaraSola() {
+		camaraSola = !camaraSola;
+		// Al encenderla, que vaya a donde toca ahora.
+		if (camaraSola) {
+			acto = null;
+			requestDraw();
+		}
 	}
 
 	// ---- dibujo ---------------------------------------------------------------
@@ -328,6 +372,7 @@
 		if (frame) return;
 		frame = requestAnimationFrame((now) => {
 			frame = 0;
+			camaraDelRelato();
 			pasoCamara(now);
 			seguir();
 			draw(now);
@@ -1128,6 +1173,14 @@
 {/if}
 
 <div class="tools panel">
+	<button
+		class="ctl"
+		aria-pressed={camaraSola}
+		onclick={alternarCamaraSola}
+		title="En la noche del hundimiento la cámara baja sola al escenario; si vuelves antes, regresa al Atlántico entero"
+	>
+		Cámara automática
+	</button>
 	<button class="ctl" aria-pressed={siguiendo} onclick={seguirBarco}>Seguir al barco</button>
 	<span class="sep"></span>
 	<span class="label mono">{transform.k.toFixed(1)}×</span>

@@ -1,7 +1,7 @@
 import { bearing, destination, type LonLat } from './geo.ts';
 import { NMI_KM, posicionEn, type Punto } from './derrota.ts';
 import { minuto, type Minuto } from './tiempo.ts';
-import { FIN, NANTUCKET, SALIDA, posicion, puntosDelHielo, type Evento } from './viaje.ts';
+import { FIN, NANTUCKET, NOCHE, PECIO, SALIDA, posicion, puntosDelHielo, type Evento } from './viaje.ts';
 
 /**
  * Los otros barcos del relato.
@@ -131,6 +131,24 @@ export const BARCOS: Barco[] = [
 ];
 
 export const BARCO: Record<string, Barco> = Object.fromEntries(BARCOS.map((b) => [b.id, b]));
+
+/**
+ * El escenario de la noche del hundimiento: todo lo que pasa desde `NOCHE`
+ * hasta el final del relato cabe aquí. El Titanic en sus últimos 40 minutos,
+ * el pecio y la posición del CQD, el Californian parado al norte y su vuelta
+ * de la mañana, el Carpathia desde donde oyó el CQD hasta donde sale hacia
+ * Nueva York.
+ */
+export const ESCENARIO: LonLat[] = [
+	posicion(NOCHE),
+	PECIO,
+	POSICION_CQD,
+	CALIFORNIAN_PARADO,
+	JUNTO_AL_CARPATHIA,
+	RESCATE,
+	CARPATHIA_AL_CQD,
+	CARPATHIA_SALIENDO
+];
 
 /** Si el barco está en el mapa en `t`: tiene derrota, ya entró al relato y no ha salido de él. */
 export function enMapa(b: Barco, t: Minuto): b is Barco & { derrota: Punto[] } {

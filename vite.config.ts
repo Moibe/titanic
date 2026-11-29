@@ -18,6 +18,6 @@ export default defineConfig({
 	server: { port: 1912, strictPort: true },
 	preview: { port: 1912, strictPort: true },
 	optimizeDeps: {
-		include: ['d3-geo', 'd3-selection', 'd3-zoom', 'topojson-client']
+		include: ['d3-geo', 'd3-interpolate', 'd3-selection', 'd3-zoom', 'topojson-client']
 	}
 });
