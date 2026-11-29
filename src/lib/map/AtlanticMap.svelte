@@ -266,6 +266,8 @@
 	 * solo se distinguen de cerca.
 	 */
 	const HUECO_MIN = 12;
+	/** Lo más que se acerca un encuadre (un hecho, el escenario de la noche): más cerca se pierde el contexto. */
+	const ZOOM_ENCUADRE = 12;
 	/** El zoom al que se va a ver un sitio solo (un puerto, un barco, el Titanic sin nadie más). */
 	const ZOOM_SITIO = 6;
 
@@ -286,7 +288,7 @@
 			? Math.max(transform.k, ZOOM_SITIO)
 			: Math.max(
 					1,
-					Math.min(32, 0.6 * Math.min(libre / Math.max(x1 - x0, HUECO_MIN), (height - 120) / Math.max(y1 - y0, HUECO_MIN)))
+					Math.min(ZOOM_ENCUADRE, 0.6 * Math.min(libre / Math.max(x1 - x0, HUECO_MIN), (height - 120) / Math.max(y1 - y0, HUECO_MIN)))
 				);
 		return [(x0 + x1) / 2, (y0 + y1) / 2, k];
 	}
