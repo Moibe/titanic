@@ -11,7 +11,12 @@ npm run dev   # http://localhost:1912
 
 `?t=1912-04-14T23:40` abre el viaje en ese momento (hora del barco).
 
-- `src/lib/domain/viaje.ts` — puertos, derrota fechada, bitácora. Datos puros, sin renderer.
-- `src/lib/state/reloj.svelte.ts` — el reloj del viaje (rAF, velocidades, pausa con espacio).
-- `src/lib/map/AtlanticMap.svelte` — el mapa.
-- `src/lib/ui/Reloj.svelte`, `Bitacora.svelte` — los paneles.
+- `src/lib/domain/viaje.ts`: puertos, derrota fechada del Titanic, bitácora y avisos de hielo. Datos puros, sin renderer.
+- `src/lib/domain/barcos.ts`: los otros barcos del relato (New York, Carpathia, Californian y los que solo entran por radio).
+- `src/lib/domain/derrota.ts`, `tiempo.ts`, `geo.ts`: derrotas fechadas genéricas, la hora del barco y geometría esférica.
+- `src/lib/state/reloj.svelte.ts`: el reloj del viaje (rAF, velocidades, freno donde hay hechos seguidos, pausa de lectura al caer cada hecho, espacio para pausar).
+- `src/lib/state/camara.svelte.ts`: pedidos de encuadre de los paneles al mapa.
+- `src/lib/map/AtlanticMap.svelte`: el mapa.
+- `src/lib/ui/Reloj.svelte`, `Bitacora.svelte`: los paneles.
+
+Las horas, posiciones y citas vienen de las investigaciones de 1912 (Senado de EE. UU. y Comisión británica). De los barcos que mandaron avisos de hielo no quedó registrada su posición, así que el mapa dibuja el hielo que reportaron, no a ellos.

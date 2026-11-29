@@ -7,9 +7,13 @@ import { EVENTOS, FIN, SALIDA, type Minuto } from '#lib/domain/viaje.ts';
  *
  * Velocidades en horas de viaje por segundo real: a 1× el viaje entero dura
  * ~2 minutos... en mar abierto. Donde los hechos se amontonan (la noche del
- * 14 al 15) el reloj se frena solo, para que cada uno se alcance a leer.
+ * 14 al 15) el reloj se frena solo, y al caer cada hecho se detiene un momento
+ * para que se alcance a leer.
  */
 export const VELOCIDADES = [0, 0.25, 1, 4, 12] as const;
+
+/** Segundos reales que el reloj se planta en cada hecho que cae, a cualquier velocidad. */
+export const PAUSA_HECHO = 2.5;
 
 /**
  * Cuánto se frena el reloj en un momento dado, de 1 (nada) a `MINIMO`.
@@ -38,6 +42,12 @@ export function freno(t: Minuto): number {
 class Reloj {
 	t = $state<Minuto>(SALIDA);
 	velocidad = $state(2);
+	/**
+	 * Segundos que le quedan a la pausa de lectura del hecho que acaba de caer;
+	 * 0 cuando el reloj corre libre. Solo se descuenta con el reloj andando: si
+	 * pausas a media lectura, la lectura te espera.
+	 */
+	retencion = $state(0);
 	/** La velocidad a la que volver tras una pausa. */
 	#antes = 2;
 	#vistas = 0;
@@ -57,8 +67,19 @@ class Reloj {
 		return freno(this.t);
 	}
 
-	irA(t: Minuto) {
+	/** Cuánto va de la pausa de lectura en curso, de 0 a 1; 0 también sin pausa. */
+	get lectura() {
+		return this.retencion > 0 ? 1 - this.retencion / PAUSA_HECHO : 0;
+	}
+
+	/**
+	 * Lleva el reloj a `t`. Con `retener`, como si el hecho de ese momento
+	 * acabara de caer: se detiene a leerlo antes de seguir (un clic en la
+	 * bitácora). Sin él, sigue de largo (la línea de tiempo, un `?t=`).
+	 */
+	irA(t: Minuto, retener = false) {
 		this.t = Math.max(SALIDA, Math.min(FIN, t));
+		this.retencion = retener ? PAUSA_HECHO : 0;
 	}
 
 	alternarPausa() {
@@ -79,6 +100,21 @@ class Reloj {
 		};
 	}
 
+	/**
+	 * Avanza `dm` minutos de viaje, pero se planta en el primer hecho que haya
+	 * por el camino. A 12× un frame cubre varios minutos: sin esto, los hechos
+	 * que caen dentro de un mismo paso se saltarían la pausa.
+	 */
+	#avanzar(dm: number) {
+		const t0 = this.t;
+		const t1 = Math.min(FIN, t0 + dm);
+		const hecho = EVENTOS.find((e) => e.t > t0 && e.t <= t1);
+		if (hecho) {
+			this.t = hecho.t;
+			this.retencion = PAUSA_HECHO;
+		} else this.t = t1;
+	}
+
 	#arrancar() {
 		this.#ultimo = performance.now();
 		const paso = (ahora: number) => {
@@ -86,7 +122,8 @@ class Reloj {
 			this.#ultimo = ahora;
 			const v = VELOCIDADES[this.velocidad];
 			if (v > 0 && this.t < FIN) {
-				this.t = Math.min(FIN, this.t + v * 60 * dt * freno(this.t));
+				if (this.retencion > 0) this.retencion = Math.max(0, this.retencion - dt);
+				else this.#avanzar(v * 60 * dt * freno(this.t));
 			}
 			this.#frame = requestAnimationFrame(paso);
 		};

@@ -34,8 +34,10 @@
 			<span class="label fecha">{fechaLarga(reloj.t)}</span>
 			<span class="mono big">
 				{horaCorta(reloj.t)}
-				{#if reloj.velocidad > 0 && reloj.freno < 0.6}
-					<span class="despacio" title="Hechos muy seguidos: el reloj se frena solo para que se alcancen a leer">despacio</span>
+				{#if reloj.velocidad > 0 && reloj.retencion > 0}
+					<span class="nota leyendo" title="El reloj se detiene un momento en cada hecho para que se alcance a leer">leyendo</span>
+				{:else if reloj.velocidad > 0 && reloj.freno < 0.6}
+					<span class="nota despacio" title="Hechos muy seguidos: el reloj se frena solo para que se alcancen a leer">despacio</span>
 				{/if}
 			</span>
 		</div>
@@ -101,15 +103,22 @@
 		font-size: 0.58rem;
 	}
 
-	/* La marca de que el reloj va frenado a propósito, junto a la hora. */
-	.despacio {
+	/* Junto a la hora, por qué el reloj va como va: detenido leyendo un hecho, o frenado a propósito. */
+	.nota {
 		margin-left: 0.3rem;
 		font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
 		font-size: 0.5rem;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
-		color: var(--warn);
 		vertical-align: middle;
+	}
+
+	.leyendo {
+		color: var(--accent);
+	}
+
+	.despacio {
+		color: var(--warn);
 		animation: latir 1.6s ease-in-out infinite;
 	}
 

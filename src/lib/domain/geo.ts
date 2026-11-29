@@ -80,3 +80,17 @@ export function fromVector3([x, y, z]: [number, number, number]): LonLat {
   const r = Math.hypot(x, y, z) || 1;
   return [Math.atan2(x, z) / DEG, Math.asin(Math.max(-1, Math.min(1, y / r))) / DEG];
 }
+
+/**
+ * The point `km` away from `a` along the great circle that leaves it with
+ * initial bearing `rumbo` (degrees, 0 = north, clockwise). The inverse of
+ * `distanceKm` + `bearing`.
+ */
+export function destination([lon, lat]: LonLat, rumbo: number, km: number): LonLat {
+  const d = km / EARTH_RADIUS_KM;
+  const b = rumbo * DEG;
+  const p1 = lat * DEG;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+  const l2 = lon * DEG + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  return [l2 / DEG, p2 / DEG];
+}
