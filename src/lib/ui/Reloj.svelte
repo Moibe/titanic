@@ -30,23 +30,23 @@
 
 <div class="reloj panel">
 	<div class="cabecera">
-		<div class="tiempo">
+		<div class="fila">
 			<span class="label fecha">{fechaLarga(reloj.t)}</span>
-			<span class="mono big">
-				{horaCorta(reloj.t)}
-				{#if reloj.velocidad > 0 && reloj.retencion > 0}
-					<span class="nota leyendo" title="El reloj se detiene un momento en cada hecho para que se alcance a leer">leyendo</span>
-				{:else if reloj.velocidad > 0 && reloj.freno < 0.6}
-					<span class="nota despacio" title="Hechos muy seguidos: el reloj se frena solo para que se alcancen a leer">despacio</span>
-				{/if}
-			</span>
+			{#if reloj.velocidad > 0 && reloj.retencion > 0}
+				<span class="nota leyendo" title="El reloj se detiene un momento en cada hecho para que se alcance a leer">leyendo</span>
+			{:else if reloj.velocidad > 0 && reloj.freno < 0.6}
+				<span class="nota despacio" title="Hechos muy seguidos: el reloj se frena solo para que se alcancen a leer">despacio</span>
+			{/if}
 		</div>
-		<div class="velocidades">
-			{#each VELOCIDADES as v, i (v)}
-				<button class="ctl" class:is-active={reloj.velocidad === i} title={ayuda(v)} aria-label={ayuda(v)} onclick={() => (reloj.velocidad = i)}>
-					{etiqueta(v)}
-				</button>
-			{/each}
+		<div class="fila">
+			<span class="mono big">{horaCorta(reloj.t)}</span>
+			<div class="velocidades">
+				{#each VELOCIDADES as v, i (v)}
+					<button class="ctl" class:is-active={reloj.velocidad === i} title={ayuda(v)} aria-label={ayuda(v)} onclick={() => (reloj.velocidad = i)}>
+						{etiqueta(v)}
+					</button>
+				{/each}
+			</div>
 		</div>
 	</div>
 	<div class="linea">
@@ -82,15 +82,16 @@
 
 	.cabecera {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.6rem;
+		flex-direction: column;
+		gap: 0.15rem;
 	}
 
-	.tiempo {
+	/* Arriba la fecha y por qué el reloj va como va; abajo la hora y las velocidades. Así nada empuja a los botones. */
+	.fila {
 		display: flex;
-		flex-direction: column;
-		gap: 0.05rem;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
 		white-space: nowrap;
 	}
 
@@ -105,12 +106,10 @@
 
 	/* Junto a la hora, por qué el reloj va como va: detenido leyendo un hecho, o frenado a propósito. */
 	.nota {
-		margin-left: 0.3rem;
 		font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
 		font-size: 0.5rem;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
-		vertical-align: middle;
 	}
 
 	.leyendo {

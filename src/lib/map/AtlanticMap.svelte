@@ -545,16 +545,16 @@
 					ctx.moveTo(a[0], a[1]);
 					ctx.lineTo(b[0], b[1]);
 					ctx.stroke();
-					ctx.setLineDash([2, 3]);
-					ctx.strokeStyle = conAlfa(HIELO, 0.3 + 0.5 * fuerza);
-					ctx.lineWidth = 1.4;
-					ctx.beginPath();
-					ctx.moveTo(a[0], a[1]);
-					ctx.lineTo(b[0], b[1]);
-					ctx.stroke();
+					// La franja, como una hilera de icebergs: altos y bajos alternados, para que se lea como hielo.
+					ctx.globalCompositeOperation = 'source-over';
+					const n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 9) + 1);
+					for (let i = 0; i < n; i++) {
+						const f = i / (n - 1);
+						iceberg(ctx, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, i % 2 ? 2.4 : 3.2, conAlfa(HIELO, 0.5 + 0.5 * fuerza));
+					}
 					ancla = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 					lados = ['arriba', 'abajo'];
-					r = 3;
+					r = 4;
 					dianas.push({ hover: objetivo, prioridad: 1, d: (mx, my) => cerca(distanciaASegmento(mx, my, a, b), 7) });
 				}
 			} else {
