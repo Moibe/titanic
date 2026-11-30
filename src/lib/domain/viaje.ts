@@ -111,6 +111,8 @@ export const CHOQUE: Minuto = minuto('1912-04-14T23:40');
 export const HUNDIMIENTO: Minuto = minuto('1912-04-15T02:20');
 /** El relato acaba con el Carpathia ya rumbo a Nueva York y el Californian buscando. */
 export const FIN: Minuto = minuto('1912-04-15T10:00');
+/** Hasta que el Titanic deja atrás Southampton y al New York, ya rumbo a Calshot. */
+export const EN_PUERTO: Minuto = minuto('1912-04-10T13:45');
 /** El primer aviso de hielo por radio (Caronia): desde aquí el relato es entre barcos. */
 export const AVISOS: Minuto = minuto('1912-04-14T09:00');
 /**

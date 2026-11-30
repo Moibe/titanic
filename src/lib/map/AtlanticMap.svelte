@@ -16,6 +16,7 @@
 		CON_CAPE_RACE,
 		DERROTA,
 		DERROTA_COMPLETA,
+		EN_PUERTO,
 		EVENTOS,
 		HUNDIMIENTO,
 		NOCHE,
@@ -336,15 +337,16 @@
 	// ---- la cámara sola ------------------------------------------------------------
 
 	/**
-	 * La cámara sola: el viaje se ve entero y, desde que el relato pasa a ser
-	 * entre barcos, baja por etapas. Con el primer aviso de hielo, al tramo que
+	 * La cámara sola: abre cerca de Southampton, para la salida y el casi
+	 * choque con el New York; el cruce se ve entero y, desde que el relato pasa
+	 * a ser entre barcos, baja por etapas. Con el primer aviso de hielo, al tramo que
 	 * le queda al Titanic hasta el hielo; con el aviso del Californian, al
 	 * escenario del hundimiento; mientras Phillips trabaja con Cape Race se
 	 * abre hasta el cabo, y con el choque vuelve a cerrarse. Si mueves el reloj,
 	 * va a la etapa que toque. Solo se mueve al cambiar de etapa: entre medias
 	 * la cámara es tuya, y con el botón se apaga del todo.
 	 */
-	type Acto = 'viaje' | 'avisos' | 'noche' | 'cape-race';
+	type Acto = 'southampton' | 'viaje' | 'avisos' | 'noche' | 'cape-race';
 	let camaraSola = $state(true);
 	/** La etapa que está mostrando; null para que decida en el siguiente frame. */
 	let acto: Acto | null = 'viaje';
@@ -352,6 +354,7 @@
 	const BAJADA_MS = 2400;
 
 	function actoEn(t: number): Acto {
+		if (t < EN_PUERTO) return 'southampton';
 		if (t < AVISOS) return 'viaje';
 		if (t < NOCHE) return 'avisos';
 		if (t >= CON_CAPE_RACE && t < CHOQUE) return 'cape-race';
@@ -365,7 +368,15 @@
 		const destino: [number, number, number] | null =
 			toca === 'viaje'
 				? [width / 2, height / 2, 1]
-				: encuadre(toca === 'avisos' ? ESCENARIO_AVISOS : toca === 'noche' ? ESCENARIO : ESCENARIO_CAPE_RACE);
+				: encuadre(
+						toca === 'southampton'
+							? [PUERTOS[0].lonLat]
+							: toca === 'avisos'
+								? ESCENARIO_AVISOS
+								: toca === 'noche'
+									? ESCENARIO
+									: ESCENARIO_CAPE_RACE
+					);
 		if (!destino) return;
 		acto = toca;
 		siguiendo = false;
@@ -1229,7 +1240,7 @@
 		class="ctl"
 		aria-pressed={camaraSola}
 		onclick={alternarCamaraSola}
-		title="Desde el primer aviso de hielo la cámara baja sola, por etapas, hasta el escenario del hundimiento; si vuelves antes, regresa al Atlántico entero"
+		title="La cámara se acerca sola en la salida de Southampton y, desde el primer aviso de hielo, baja por etapas hasta el escenario del hundimiento"
 	>
 		Cámara automática
 	</button>
